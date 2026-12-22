@@ -1,65 +1,53 @@
 @import "tailwindcss";
+/* Tailwind 4 no lee tailwind.config.ts por su cuenta: sin esta línea no existen bg-primary, bg-card, etc. */
+@config "../tailwind.config.ts";
 
-/* Modern color scheme with vibrant accents */
 @layer base {
   :root {
-    /* Base colors */
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    /* Papel y tinta */
+    --background: 60 14% 97%;
+    --foreground: 224 45% 13%;
 
-    /* Card colors */
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card-foreground: 224 45% 13%;
 
-    /* Popover colors */
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
+    --popover-foreground: 224 45% 13%;
 
-    /* Primary colors - Blue from the example */
-    --primary: 221 83% 53%;
-    --primary-foreground: 210 40% 98%;
+    --primary: 224 58% 28%;
+    --primary-foreground: 60 20% 98%;
 
-    /* Secondary colors - Light blue from the example */
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
+    --secondary: 222 30% 92%;
+    --secondary-foreground: 224 50% 20%;
 
-    /* Muted colors */
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
+    --muted: 222 22% 94%;
+    --muted-foreground: 222 14% 37%;
 
-    /* Accent colors - Orange from the example */
-    --accent: 32 95% 44%;
-    --accent-foreground: 210 40% 98%;
+    --accent: 222 34% 92%;
+    --accent-foreground: 224 58% 20%;
 
-    /* Destructive colors */
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
+    /* Ocre del sello: único acento, reservado a certificados y firmas */
+    --seal: 35 80% 32%;
+    --seal-bright: 40 72% 68%;
 
-    /* Border and input */
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 221 83% 53%;
+    --success: 158 60% 24%;
+    --destructive: 4 68% 42%;
+    --destructive-foreground: 0 0% 100%;
 
-    /* Border radius */
-    --radius: 0.5rem;
+    --border: 222 20% 86%;
+    --input: 222 14% 58%;
+    --ring: 224 70% 45%;
 
-    /* Gradients */
-    --gradient-hero: linear-gradient(135deg, hsl(221, 83%, 53%), hsl(221, 83%, 65%));
-    --gradient-card: linear-gradient(180deg, hsl(0, 0%, 100%), hsl(210, 40%, 98%));
-    
-    /* Shadows */
-    --shadow-soft: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
-    --shadow-card: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -4px rgba(0, 0, 0, 0.05);
+    --radius: 0.375rem;
 
-    /* Sidebar colors - Dark blue from the example */
-    --sidebar-background: 222.2 84% 10%;
-    --sidebar-foreground: 210 40% 98%;
-    --sidebar-primary: 217.2 91.2% 59.8%;
-    --sidebar-primary-foreground: 222.2 47.4% 11.2%;
-    --sidebar-accent: 217.2 32.6% 17.5%;
-    --sidebar-accent-foreground: 210 40% 98%;
-    --sidebar-border: 217.2 32.6% 22.5%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --sidebar-background: 224 55% 15%;
+    --sidebar-foreground: 220 30% 95%;
+    --sidebar-primary: 40 72% 68%;
+    --sidebar-primary-foreground: 224 55% 15%;
+    --sidebar-accent: 224 42% 24%;
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 224 38% 25%;
+    --sidebar-ring: 40 72% 68%;
   }
 
   .dark {
@@ -128,5 +116,146 @@
   body {
     background-color: hsl(var(--background));
     color: hsl(var(--foreground));
+    @apply font-sans;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a[href],
+  button,
+  select,
+  [role="tab"] {
+    cursor: pointer;
+  }
+
+  :disabled {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: hsl(var(--seal-bright) / 0.5);
+  }
+}
+
+/* Movimiento: cada animación ocurre una sola vez y explica algo.
+   trazo = el certificado se imprime, estampa = el sello se aplica, sube = llega contenido nuevo. */
+@keyframes trazo {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes estampa {
+  0% {
+    opacity: 0;
+    transform: scale(1.7) rotate(-24deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(0.95) rotate(-7deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-8deg);
+  }
+}
+
+@keyframes sube {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes llena {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes barrido {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(400%);
+  }
+}
+
+@layer components {
+  /* A tamaño grande Bodoni afina tanto los trazos que la M y el 1 se rompen en pantalla:
+     se fija su corte óptico pequeño, de trazos más firmes. */
+  .font-display {
+    font-variation-settings: "opsz" 11;
+  }
+
+  .trazo path {
+    stroke-dasharray: 1;
+    animation: trazo 1.8s cubic-bezier(0.5, 0, 0.2, 1) both;
+  }
+
+  .estampa {
+    transform: rotate(-8deg);
+    animation: estampa 0.55s cubic-bezier(0.3, 0, 0.2, 1) var(--espera, 0s) both;
+  }
+
+  .sube {
+    animation: sube 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) var(--espera, 0s) backwards;
+  }
+
+  .llena {
+    transform-origin: left;
+    animation: llena 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.2s backwards;
+  }
+
+  .barrido {
+    animation: barrido 1.4s ease-in-out infinite;
+  }
+
+  /* Las listas entran en orden de lectura */
+  .escalonado > * {
+    animation: sube 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+  .escalonado > :nth-child(2) {
+    animation-delay: 0.06s;
+  }
+  .escalonado > :nth-child(3) {
+    animation-delay: 0.12s;
+  }
+  .escalonado > :nth-child(4) {
+    animation-delay: 0.18s;
+  }
+  .escalonado > :nth-child(n + 5) {
+    animation-delay: 0.24s;
+  }
+
+  .levanta {
+    transition:
+      transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1),
+      border-color 0.25s,
+      box-shadow 0.25s;
+  }
+  .levanta:hover {
+    transform: translateY(-3px);
+    border-color: hsl(var(--primary) / 0.45);
+    box-shadow: 0 10px 24px -14px hsl(var(--primary) / 0.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

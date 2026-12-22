@@ -1,17 +1,12 @@
 import { useState, useEffect } from "react";
-import { useSearchParams } from "react-router-dom";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Link, useSearchParams } from "react-router-dom";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Search, CheckCircle, XCircle, Loader2, FileText, ExternalLink } from "lucide-react";
+import { Search, Loader2, FileText } from "lucide-react";
+import Brand from "@/components/Brand";
+import Seal from "@/components/Seal";
+import { GuillocheBand, Rosette } from "@/components/Guilloche";
 import { supabase } from "@/backend/supabase-client";
 
 interface CertificateData {
@@ -35,6 +30,88 @@ interface VerificationResult {
   message?: string;
   certificate?: CertificateData;
 }
+
+const longDate = (value: string) =>
+  new Date(value).toLocaleDateString("es-ES", { year: "numeric", month: "long", day: "numeric" });
+
+const Field = ({ label, children, className = "" }: { label: string; children: React.ReactNode; className?: string }) => (
+  <div>
+    <dt className="text-sm text-muted-foreground">{label}</dt>
+    <dd className={`mt-0.5 font-semibold ${className}`}>{children}</dd>
+  </div>
+);
+
+/** El resultado se presenta como el propio documento, con el sello estampado encima. */
+const ResultSheet = ({ result }: { result: VerificationResult }) => {
+  const certificate = result.valid ? result.certificate : undefined;
+
+  return (
+    <div
+      role="status"
+      className={`sube relative mb-8 overflow-hidden rounded-lg border bg-card p-6 sm:p-9 ${
+        result.valid ? "border-success/50" : "border-destructive/50"
+      }`}
+    >
+      <Rosette
+        className={`absolute -right-24 -top-24 h-96 ${result.valid ? "text-success/15" : "text-destructive/15"}`}
+      />
+      <div className="relative flex flex-col-reverse gap-6 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h2 className={`font-display text-3xl font-semibold sm:text-4xl ${result.valid ? "text-success" : "text-destructive"}`}>
+            {result.valid ? "Certificado válido" : "Certificado inválido"}
+          </h2>
+          {result.message && <p className="mt-2 max-w-md text-muted-foreground">{result.message}</p>}
+        </div>
+        <Seal
+          state={result.valid ? "valid" : "invalid"}
+          className="estampa h-28 w-28 [--espera:0.35s]"
+        />
+      </div>
+
+      {certificate && (
+        <div className="relative mt-7 border-t pt-7">
+          <dl className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
+            {certificate.student_name && (
+              <Field label="Estudiante" className="font-display text-2xl">{certificate.student_name}</Field>
+            )}
+            {certificate.course_name && (
+              <Field label="Curso" className="font-display text-2xl">{certificate.course_name}</Field>
+            )}
+            {certificate.readable_code && (
+              <Field label="Código de certificado" className="font-mono">{certificate.readable_code}</Field>
+            )}
+            {certificate.issued_date && <Field label="Fecha de emisión">{longDate(certificate.issued_date)}</Field>}
+            {certificate.expiration_date && (
+              <Field label="Fecha de expiración">{longDate(certificate.expiration_date)}</Field>
+            )}
+            {certificate.revoked !== undefined && (
+              <Field label="Estado" className={certificate.revoked ? "text-destructive" : "text-success"}>
+                {certificate.revoked ? "Revocado" : "Válido"}
+              </Field>
+            )}
+            {certificate.revoked_at && (
+              <Field label="Fecha de revocación" className="text-destructive">{longDate(certificate.revoked_at)}</Field>
+            )}
+          </dl>
+          {certificate.revocation_reason && (
+            <div className="mt-6 rounded-md bg-destructive/5 p-4 text-destructive">
+              <p className="text-sm">Razón de revocación</p>
+              <p className="font-semibold">{certificate.revocation_reason}</p>
+            </div>
+          )}
+          {certificate.pdf_url && (
+            <Button asChild className="mt-7">
+              <a href={certificate.pdf_url} target="_blank" rel="noopener noreferrer">
+                <FileText aria-hidden="true" />
+                Ver certificado en PDF
+              </a>
+            </Button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
 
 const VerifyCertificate = () => {
   const [searchParams] = useSearchParams();
@@ -136,237 +213,102 @@ const VerifyCertificate = () => {
   }, [searchParams]);
 
   return (
-    <div className="container mx-auto py-8 px-4">
-      <div className="max-w-3xl mx-auto">
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold mb-2">Verificar Certificado</h1>
-          <p className="text-muted-foreground">
-            Verifica la autenticidad de un certificado
-          </p>
-        </div>
-
-        {/* Mostrar resultado de verificación arriba */}
-        {isVerifying && !verificationResult && (
-          <Card className="mb-6">
-            <CardContent className="pt-6">
-              <div className="flex items-center justify-center space-x-2">
-                <Loader2 className="h-5 w-5 animate-spin text-primary" />
-                <p className="text-muted-foreground">Verificando certificado...</p>
-              </div>
-            </CardContent>
-          </Card>
-        )}
-
-        {verificationResult && (
-          <Card className="mb-6">
-            <CardContent className="pt-6">
-              {verificationResult.valid ? (
-                <Alert className="border-green-500 bg-green-50 dark:bg-green-950">
-                  <CheckCircle className="h-4 w-4 text-green-600" />
-                  <AlertDescription className="text-green-800 dark:text-green-200">
-                    <strong className="font-semibold text-lg">Certificado Válido</strong>
-                    {verificationResult.message && (
-                      <p className="mt-2">{verificationResult.message}</p>
-                    )}
-                    {verificationResult.certificate && (
-                      <div className="mt-4 space-y-3 text-sm">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                          {verificationResult.certificate.readable_code && (
-                            <div>
-                              <p className="text-xs text-muted-foreground mb-1">Código de Certificado</p>
-                              <p className="font-mono font-semibold">{verificationResult.certificate.readable_code}</p>
-                            </div>
-                          )}
-                          {verificationResult.certificate.student_name && (
-                            <div>
-                              <p className="text-xs text-muted-foreground mb-1">Estudiante</p>
-                              <p className="font-medium">{verificationResult.certificate.student_name}</p>
-                            </div>
-                          )}
-                          {verificationResult.certificate.course_name && (
-                            <div>
-                              <p className="text-xs text-muted-foreground mb-1">Curso</p>
-                              <p className="font-medium">{verificationResult.certificate.course_name}</p>
-                            </div>
-                          )}
-                          {verificationResult.certificate.issued_date && (
-                            <div>
-                              <p className="text-xs text-muted-foreground mb-1">Fecha de Emisión</p>
-                              <p className="font-medium">{new Date(verificationResult.certificate.issued_date).toLocaleDateString('es-ES', { 
-                                year: 'numeric', 
-                                month: 'long', 
-                                day: 'numeric' 
-                              })}</p>
-                            </div>
-                          )}
-                          {verificationResult.certificate.expiration_date && (
-                            <div>
-                              <p className="text-xs text-muted-foreground mb-1">Fecha de Expiración</p>
-                              <p className="font-medium">{new Date(verificationResult.certificate.expiration_date).toLocaleDateString('es-ES', { 
-                                year: 'numeric', 
-                                month: 'long', 
-                                day: 'numeric' 
-                              })}</p>
-                            </div>
-                          )}
-                          {verificationResult.certificate.revoked !== undefined && (
-                            <div>
-                              <p className="text-xs text-muted-foreground mb-1">Estado</p>
-                              <p className={`font-medium ${verificationResult.certificate.revoked ? 'text-red-600' : 'text-green-600'}`}>
-                                {verificationResult.certificate.revoked ? 'Revocado' : 'Válido'}
-                              </p>
-                            </div>
-                          )}
-                          {verificationResult.certificate.revoked_at && (
-                            <div>
-                              <p className="text-xs text-muted-foreground mb-1">Fecha de Revocación</p>
-                              <p className="font-medium text-red-600">
-                                {new Date(verificationResult.certificate.revoked_at).toLocaleDateString('es-ES', { 
-                                  year: 'numeric', 
-                                  month: 'long', 
-                                  day: 'numeric' 
-                                })}
-                              </p>
-                            </div>
-                          )}
-                        </div>
-                        {verificationResult.certificate.revocation_reason && (
-                          <div className="mt-2 p-2 bg-red-50 dark:bg-red-950 rounded-md">
-                            <p className="text-xs text-muted-foreground mb-1">Razón de Revocación</p>
-                            <p className="text-sm text-red-800 dark:text-red-200">{verificationResult.certificate.revocation_reason}</p>
-                          </div>
-                        )}
-                        {verificationResult.certificate.pdf_url && (
-                          <div className="mt-4 pt-4 border-t border-green-200 dark:border-green-800">
-                            <a
-                              href={verificationResult.certificate.pdf_url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-md transition-colors text-sm font-medium"
-                            >
-                              <FileText className="h-4 w-4" />
-                              Ver Certificado PDF
-                              <ExternalLink className="h-3 w-3" />
-                            </a>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </AlertDescription>
-                </Alert>
-              ) : (
-                <Alert variant="destructive">
-                  <XCircle className="h-4 w-4" />
-                  <AlertDescription>
-                    <strong className="font-semibold text-lg">Certificado Inválido</strong>
-                    {verificationResult.message && (
-                      <p className="mt-2">{verificationResult.message}</p>
-                    )}
-                  </AlertDescription>
-                </Alert>
-              )}
-            </CardContent>
-          </Card>
-        )}
-
-        <Card className="w-full">
-          <CardHeader>
-            <CardTitle>Método de Verificación</CardTitle>
-            <CardDescription>
-              Selecciona cómo deseas verificar el certificado
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Tabs
-              value={activeTab}
-              onValueChange={setActiveTab}
-              className="w-full"
-            >
-              <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="code">Por Código</TabsTrigger>
-                <TabsTrigger value="readable">Por código legible</TabsTrigger>
-              </TabsList>
-
-              <TabsContent value="code" className="mt-6">
-                <div className="space-y-4">
-                  <div>
-                    <label
-                      htmlFor="verificationCode"
-                      className="block text-sm font-medium mb-2"
-                    >
-                      Código de Verificación
-                    </label>
-                    <div className="relative">
-                      <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                      <Input
-                        id="verificationCode"
-                        type="text"
-                        placeholder="Ingresa el código del certificado"
-                        className="pl-10"
-                        value={verificationCode}
-                        onChange={(e) => setVerificationCode(e.target.value)}
-                      />
-                    </div>
-                    <p className="text-xs text-muted-foreground mt-2">
-                      El código se encuentra en la parte inferior del
-                      certificado
-                    </p>
-                  </div>
-                </div>
-              </TabsContent>
-
-              <TabsContent value="readable" className="mt-6">
-                <div className="space-y-4">
-                  <div>
-                    <label
-                      htmlFor="readableCode"
-                      className="block text-sm font-medium mb-2"
-                    >
-                      Código Legible
-                    </label>
-                    <div className="relative">
-                      <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                      <Input
-                        id="readableCode"
-                        type="text"
-                        placeholder="Ingresa el código legible del certificado"
-                        className="pl-10"
-                        value={readableCode}
-                        onChange={(e) => setReadableCode(e.target.value)}
-                      />
-                    </div>
-                    <p className="text-xs text-muted-foreground mt-2">
-                      El código legible se encuentra en el certificado
-                    </p>
-                  </div>
-                </div>
-              </TabsContent>
-
-              <div className="mt-6">
-                <Button 
-                  className="w-full" 
-                  size="lg" 
-                  onClick={handleVerify}
-                  disabled={isVerifying || (activeTab === "code" && !verificationCode.trim()) || (activeTab === "readable" && !readableCode.trim())}
-                >
-                  {isVerifying ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Verificando...
-                    </>
-                  ) : (
-                    "Verificar Certificado"
-                  )}
-                </Button>
-              </div>
-            </Tabs>
-          </CardContent>
-        </Card>
-
-        <div className="mt-6 text-center text-sm text-muted-foreground">
-          <p>¿Problemas para verificar? Contacta al soporte técnico</p>
+    <div className="min-h-screen">
+      <div className="relative overflow-hidden bg-sidebar pb-32 text-sidebar-foreground">
+        <Rosette className="absolute left-1/2 top-1/2 h-[46rem] max-w-none -translate-x-1/2 -translate-y-1/2 text-seal-bright/20" />
+        <header className="relative mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
+          <Brand />
+          <Link to="/login" className="inline-flex min-h-11 items-center font-semibold underline-offset-4 hover:underline">
+            Iniciar sesión
+          </Link>
+        </header>
+        <div className="sube relative mx-auto max-w-2xl px-5 pt-10 text-center">
+          <h1 className="font-display text-4xl font-semibold sm:text-6xl">Verificar certificado</h1>
+          <p className="mt-3 text-lg text-sidebar-foreground/85">Verifica la autenticidad de un certificado</p>
         </div>
       </div>
+
+      <main className="relative mx-auto -mt-20 max-w-3xl px-5 pb-16">
+        {isVerifying && !verificationResult && (
+          <div role="status" className="relative mb-8 overflow-hidden rounded-lg border bg-card p-9 text-center">
+            <GuillocheBand className="text-primary/50" />
+            <p className="mt-4 font-semibold">Verificando certificado...</p>
+            <div aria-hidden="true" className="barrido absolute inset-x-0 top-0 h-1/4 bg-linear-to-b from-transparent to-primary/15" />
+          </div>
+        )}
+
+        {verificationResult && <ResultSheet result={verificationResult} />}
+
+        <section className="sube rounded-lg border bg-card p-6 sm:p-9">
+          <h2 className="font-display text-2xl font-semibold">Método de verificación</h2>
+          <p className="mt-1 text-muted-foreground">Selecciona cómo deseas verificar el certificado</p>
+
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="mt-6 w-full">
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="code">Por código</TabsTrigger>
+              <TabsTrigger value="readable">Por código legible</TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="code" className="mt-6">
+              <label htmlFor="verificationCode" className="mb-2 block text-sm font-semibold">
+                Código de verificación
+              </label>
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                <Input
+                  id="verificationCode"
+                  type="text"
+                  placeholder="Ingresa el código del certificado"
+                  className="h-12 pl-10 font-mono placeholder:font-sans"
+                  value={verificationCode}
+                  onChange={(e) => setVerificationCode(e.target.value)}
+                />
+              </div>
+              <p className="mt-2 text-sm text-muted-foreground">
+                El código se encuentra en la parte inferior del certificado
+              </p>
+            </TabsContent>
+
+            <TabsContent value="readable" className="mt-6">
+              <label htmlFor="readableCode" className="mb-2 block text-sm font-semibold">
+                Código legible
+              </label>
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                <Input
+                  id="readableCode"
+                  type="text"
+                  placeholder="Ingresa el código legible del certificado"
+                  className="h-12 pl-10 font-mono placeholder:font-sans"
+                  value={readableCode}
+                  onChange={(e) => setReadableCode(e.target.value)}
+                />
+              </div>
+              <p className="mt-2 text-sm text-muted-foreground">El código legible se encuentra en el certificado</p>
+            </TabsContent>
+
+            <Button
+              className="mt-6 w-full"
+              size="lg"
+              onClick={handleVerify}
+              disabled={isVerifying || (activeTab === "code" && !verificationCode.trim()) || (activeTab === "readable" && !readableCode.trim())}
+            >
+              {isVerifying ? (
+                <>
+                  <Loader2 className="animate-spin" aria-hidden="true" />
+                  Verificando...
+                </>
+              ) : (
+                "Verificar certificado"
+              )}
+            </Button>
+          </Tabs>
+        </section>
+
+        <p className="mt-6 text-center text-sm text-muted-foreground">
+          ¿Problemas para verificar? Contacta al soporte técnico
+        </p>
+      </main>
     </div>
   );
 };

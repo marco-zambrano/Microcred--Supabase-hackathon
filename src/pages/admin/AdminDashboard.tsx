@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import DashboardLayout from "@/components/DashboardLayout";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users, BookOpen, Award, TrendingUp, Loader2 } from "lucide-react";
+import CountUp from "@/components/CountUp";
+import Seal from "@/components/Seal";
+import { Rosette } from "@/components/Guilloche";
+import { LoadingState, PageHeader } from "@/components/PageParts";
 import { supabase } from "@/backend/supabase-client";
-import { Course, Certificate, Enrollment, Profile } from "@/types/database";
 
 interface Stats {
   totalStudents: number;
@@ -143,83 +144,48 @@ const AdminDashboard = () => {
   };
 
   const statsData = [
-    {
-      title: "Total Estudiantes",
-      value: stats.totalStudents.toString(),
-      icon: Users,
-      color: "text-blue-600",
-      bgColor: "bg-blue-100",
-    },
-    {
-      title: "Total Profesores",
-      value: stats.totalProfessors.toString(),
-      icon: Users,
-      color: "text-green-600",
-      bgColor: "bg-green-100",
-    },
-    {
-      title: "Cursos Activos",
-      value: stats.activeCourses.toString(),
-      icon: BookOpen,
-      color: "text-purple-600",
-      bgColor: "bg-purple-100",
-    },
-    {
-      title: "Certificados Emitidos",
-      value: stats.totalCertificates.toString(),
-      icon: Award,
-      color: "text-amber-600",
-      bgColor: "bg-amber-100",
-    },
+    { title: "Total estudiantes", value: stats.totalStudents },
+    { title: "Total profesores", value: stats.totalProfessors },
+    { title: "Cursos activos", value: stats.activeCourses },
   ];
 
   if (loading) {
     return (
       <DashboardLayout role="admin">
-        <div className="flex items-center justify-center min-h-[400px]">
-          <div className="text-center">
-            <Loader2 className="h-12 w-12 animate-spin text-primary mx-auto mb-4" />
-            <p className="text-muted-foreground">Cargando dashboard...</p>
-          </div>
-        </div>
+        <LoadingState label="Cargando dashboard..." />
       </DashboardLayout>
     );
   }
 
   return (
     <DashboardLayout role="admin">
-      <div className="space-y-6">
-        <div>
-          <h1 className="text-3xl font-bold">Dashboard Administrativo</h1>
-          <p className="text-muted-foreground mt-2">
-            Vista general del sistema de credenciales
-          </p>
-        </div>
+      <div className="space-y-8">
+        <PageHeader title="Dashboard administrativo" description="Vista general del sistema de credenciales" />
 
-        {/* Stats Grid */}
-        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {statsData.map((stat) => (
-            <Card
-              key={stat.title}
-              className="hover:shadow-lg transition-shadow"
-            >
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div className="space-y-2">
-                    <p className="text-sm text-muted-foreground">
-                      {stat.title}
-                    </p>
-                    <p className="text-3xl font-bold">{stat.value}</p>
-                  </div>
-                  <div className={`${stat.bgColor} p-3 rounded-lg`}>
-                    <stat.icon className={`h-6 w-6 ${stat.color}`} />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+        {/* Los certificados son el producto: su cifra manda y las demás acompañan */}
+        <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
+          <section className="sube relative flex min-h-72 items-end justify-between overflow-hidden rounded-lg bg-sidebar p-8 text-sidebar-foreground">
+            <Rosette className="absolute -right-24 -top-24 h-[30rem] text-seal-bright/25" />
+            <div className="relative">
+              <p className="font-display text-8xl font-semibold leading-none text-seal-bright">
+                <CountUp value={stats.totalCertificates} />
+              </p>
+              <h2 className="mt-3 text-lg font-semibold">Certificados emitidos</h2>
+            </div>
+            <Seal className="estampa hidden h-32 w-32 [--espera:0.4s] sm:block" />
+          </section>
 
+          <dl className="escalonado flex flex-col divide-y rounded-lg border bg-card px-7">
+            {statsData.map((stat) => (
+              <div key={stat.title} className="flex flex-1 items-center justify-between gap-4 py-5">
+                <dt className="text-muted-foreground">{stat.title}</dt>
+                <dd className="font-display text-5xl font-semibold text-primary">
+                  <CountUp value={stat.value} />
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
       </div>
     </DashboardLayout>
   );

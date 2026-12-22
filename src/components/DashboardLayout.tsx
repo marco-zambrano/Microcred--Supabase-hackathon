@@ -2,7 +2,6 @@ import { ReactNode, useState, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import {
-  GraduationCap,
   BookOpen,
   Search,
   Award,
@@ -14,12 +13,14 @@ import {
   LogOut,
   Menu,
   X,
-  ChevronLeft,
-  ChevronRight
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/use-mobile";
+import Brand from "@/components/Brand";
+import { Rosette } from "@/components/Guilloche";
+
+const ROLE_LABEL = { student: "Estudiante", professor: "Profesor", admin: "Administrador" };
 
 interface NavItem {
   title: string;
@@ -52,7 +53,7 @@ const DashboardLayout = ({ children, role }: DashboardLayoutProps) => {
     
     const handleClickOutside = (event: MouseEvent) => {
       const target = event.target as HTMLElement;
-      if (sidebarOpen && !target.closest('aside') && !target.closest('button[aria-label="Toggle menu"]')) {
+      if (sidebarOpen && !target.closest('aside') && !target.closest('[data-menu-toggle]')) {
         setSidebarOpen(false);
       }
     };
@@ -108,131 +109,145 @@ const DashboardLayout = ({ children, role }: DashboardLayoutProps) => {
       ? professorNav
       : studentNav;
 
+  // Cerrar el menú con Escape
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    const handleEscape = (event: KeyboardEvent) => event.key === "Escape" && setSidebarOpen(false);
+    document.addEventListener("keydown", handleEscape);
+    return () => document.removeEventListener("keydown", handleEscape);
+  }, [sidebarOpen]);
+
+  const initials = profile
+    ? `${profile.first_name?.[0] ?? ""}${profile.last_name?.[0] ?? ""}`.toUpperCase()
+    : "";
+
   return (
-    <div className="flex min-h-screen w-full bg-background relative">
-      {/* Mobile menu button with overlay */}
+    <div className="flex min-h-screen w-full bg-background">
+      {isMobile && (
+        <div className="fixed inset-x-0 top-0 z-30 flex h-16 items-center justify-between bg-sidebar px-4 text-sidebar-foreground">
+          <Brand />
+          <button
+            data-menu-toggle
+            onClick={() => setSidebarOpen(!sidebarOpen)}
+            className="flex h-11 w-11 items-center justify-center rounded-md transition-colors hover:bg-sidebar-accent"
+            aria-label="Abrir menú"
+            aria-expanded={sidebarOpen}
+            aria-controls="menu-lateral"
+          >
+            <Menu className="h-6 w-6" aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
       {isMobile && sidebarOpen && (
-        <div 
-          className="fixed inset-0 bg-black/50 z-30"
+        <div
+          className="fixed inset-0 z-40 bg-black/50 animate-in fade-in-0"
           onClick={() => setSidebarOpen(false)}
           aria-hidden="true"
         />
       )}
-      
-      <button
-        onClick={() => setSidebarOpen(!sidebarOpen)}
-        className="fixed top-4 left-4 z-40 p-2 rounded-md md:hidden bg-sidebar text-sidebar-foreground hover:bg-sidebar-accent/50 transition-colors shadow-lg"
-        aria-label={sidebarOpen ? "Cerrar menú" : "Abrir menú"}
-      >
-        {sidebarOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-      </button>
 
-      {/* Sidebar */}
-      <aside 
+      <aside
+        id="menu-lateral"
         className={cn(
-          "fixed md:static inset-y-0 left-0 z-40 w-64 bg-sidebar border-r border-sidebar-border flex flex-col transform transition-transform duration-300 ease-in-out shadow-lg md:shadow-none sidebar-transition",
-          isMobile 
-            ? (sidebarOpen ? 'translate-x-0' : '-translate-x-full')
-            : 'translate-x-0',
-          "md:translate-x-0" // Always show on desktop
+          "fixed inset-y-0 left-0 z-50 flex w-72 flex-col overflow-hidden bg-sidebar text-sidebar-foreground transition-[transform,visibility] duration-300 ease-out md:sticky md:top-0 md:h-screen md:w-64 md:shrink-0",
+          isMobile && !sidebarOpen && "invisible -translate-x-full"
         )}
       >
-        {/* Logo */}
-        <div className="p-6 border-b border-sidebar-border">
-          <Link to="/" className="flex items-center gap-3">
-            <div className="bg-primary p-2 rounded-lg">
-              <GraduationCap className="h-6 w-6 text-primary-foreground" />
-            </div>
-            <div>
-              <h1 className="text-sidebar-foreground font-bold text-lg">
-                Credenciales
-              </h1>
-              <p className="text-sidebar-foreground/60 text-xs capitalize">
-                {role}
-              </p>
-            </div>
-          </Link>
+        <Rosette className="absolute -bottom-32 -left-32 h-96 text-seal-bright/15" />
+
+        <div className="relative flex items-start justify-between px-6 pb-6 pt-5">
+          <div>
+            <Brand />
+            <p className="text-sm text-sidebar-foreground/75">{ROLE_LABEL[role]}</p>
+          </div>
+          {isMobile && (
+            <button
+              onClick={() => setSidebarOpen(false)}
+              className="-mr-3 flex h-11 w-11 items-center justify-center rounded-md transition-colors hover:bg-sidebar-accent"
+              aria-label="Cerrar menú"
+            >
+              <X className="h-6 w-6" aria-hidden="true" />
+            </button>
+          )}
         </div>
 
-        {/* Navigation */}
-        <nav className="flex-1 p-4 space-y-1">
+        <nav aria-label="Panel" className="relative flex-1 space-y-1 overflow-y-auto px-3">
           {navItems.map((item) => {
             const isActive = location.pathname === item.href;
             return (
               <Link
                 key={item.href}
                 to={item.href}
+                aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "flex items-center gap-3 px-4 py-3 rounded-lg transition-all",
+                  "group flex min-h-11 items-center gap-3 rounded-md px-3 transition-colors",
                   isActive
-                    ? "bg-sidebar-accent text-sidebar-accent-foreground font-medium"
-                    : "text-sidebar-foreground/80 hover:bg-sidebar-accent/50 hover:text-sidebar-accent-foreground"
+                    ? "bg-background font-semibold text-primary"
+                    : "text-sidebar-foreground/85 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                 )}
               >
-                <item.icon className="h-5 w-5" />
+                <item.icon
+                  className={cn("h-5 w-5 transition-transform duration-200", !isActive && "group-hover:translate-x-0.5")}
+                  aria-hidden="true"
+                />
                 <span>{item.title}</span>
               </Link>
             );
           })}
         </nav>
 
-        {/* User Info */}
-        <div className="p-4 border-t border-sidebar-border space-y-2">
-          <div className="flex items-center gap-3 px-4 py-3 rounded-lg bg-sidebar-accent/30">
-            <div className="h-10 w-10 rounded-full bg-primary/20 flex items-center justify-center">
-              <User className="h-5 w-5 text-primary" />
+        <div className="relative border-t border-sidebar-border p-3">
+          <div className="flex items-center gap-3 px-3 py-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-seal-bright font-semibold text-sidebar">
+              {initials || <User className="h-5 w-5" aria-hidden="true" />}
             </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-sidebar-foreground truncate">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-semibold">
                 {profile ? `${profile.first_name} ${profile.last_name}` : 'Usuario'}
               </p>
-              <p className="text-xs text-sidebar-foreground/60 truncate">
+              <p className="truncate text-sm text-sidebar-foreground/75">
                 {profile?.email || 'usuario@ejemplo.com'}
               </p>
             </div>
           </div>
-          <Button 
-            variant="ghost" 
-            className="w-full justify-start text-sidebar-foreground/80 hover:text-sidebar-accent-foreground hover:bg-sidebar-accent/50"
+          <Button
+            variant="ghost"
+            className="w-full justify-start px-3 text-sidebar-foreground/85 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
             onClick={handleLogout}
           >
-            <LogOut className="h-4 w-4 mr-2" />
-            Cerrar Sesión
+            <LogOut aria-hidden="true" />
+            Cerrar sesión
           </Button>
         </div>
       </aside>
 
-      {/* Main Content */}
-      <main className="flex-1 flex flex-col overflow-hidden pt-16 md:pt-0">
-        <div className="flex-1 overflow-y-auto p-4 md:p-6">
-          {children}
-        </div>
-        
-        {/* Mobile navigation for bottom bar */}
-        {isMobile && (
-          <div className="md:hidden fixed bottom-0 left-0 right-0 bg-card border-t border-border flex justify-around items-center p-2 z-30">
-            {navItems.slice(0, 4).map((item) => {
-              const isActive = location.pathname === item.href;
-              return (
-                <Link
-                  key={item.href}
-                  to={item.href}
-                  className={cn(
-                    "flex flex-col items-center justify-center p-2 rounded-lg w-full mx-1 transition-colors",
-                    isActive
-                      ? "bg-primary/10 text-primary"
-                      : "text-muted-foreground hover:bg-muted/50"
-                  )}
-                  onClick={() => setSidebarOpen(false)}
-                >
-                  <item.icon className="h-5 w-5" />
-                  <span className="text-xs mt-1">{item.title}</span>
-                </Link>
-              );
-            })}
-          </div>
-        )}
+      <main className="min-w-0 flex-1 px-4 pb-28 pt-24 md:px-8 md:pb-14 md:pt-9 lg:px-12">
+        <div className="mx-auto max-w-6xl">{children}</div>
       </main>
+
+      {isMobile && (
+        <nav aria-label="Accesos rápidos" className="fixed inset-x-0 bottom-0 z-30 flex border-t bg-card px-1 py-1">
+          {navItems.slice(0, 4).map((item) => {
+            const isActive = location.pathname === item.href;
+            return (
+              <Link
+                key={item.href}
+                to={item.href}
+                aria-current={isActive ? "page" : undefined}
+                className={cn(
+                  "flex min-h-14 flex-1 flex-col items-center justify-center gap-1 rounded-md px-1 text-center text-xs leading-tight transition-colors",
+                  isActive ? "bg-primary font-semibold text-primary-foreground" : "text-muted-foreground"
+                )}
+                onClick={() => setSidebarOpen(false)}
+              >
+                <item.icon className="h-5 w-5" aria-hidden="true" />
+                {item.title}
+              </Link>
+            );
+          })}
+        </nav>
+      )}
     </div>
   );
 };

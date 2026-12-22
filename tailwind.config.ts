@@ -47,6 +47,11 @@ export default {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
+        seal: {
+          DEFAULT: "hsl(var(--seal))",
+          bright: "hsl(var(--seal-bright))",
+        },
+        success: "hsl(var(--success))",
         sidebar: {
           DEFAULT: "hsl(var(--sidebar-background))",
           foreground: "hsl(var(--sidebar-foreground))",
@@ -57,6 +62,11 @@ export default {
           border: "hsl(var(--sidebar-border))",
           ring: "hsl(var(--sidebar-ring))",
         },
+      },
+      fontFamily: {
+        // Bodoni: la letra grabada de diplomas y billetes. Franklin: la de los formularios impresos.
+        display: ['"Bodoni Moda Variable"', "Didot", "Georgia", "serif"],
+        sans: ['"Libre Franklin Variable"', "system-ui", "sans-serif"],
       },
       borderRadius: {
         lg: "var(--radius)",

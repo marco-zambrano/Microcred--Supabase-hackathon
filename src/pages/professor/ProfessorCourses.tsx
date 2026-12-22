@@ -1,18 +1,13 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import DashboardLayout from "@/components/DashboardLayout";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { EmptyState, LoadingState, PageHeader } from "@/components/PageParts";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { BookOpen, Users, Clock, Plus, Loader2, X } from "lucide-react";
+import { BookOpen, Users, Clock, Plus, Loader2 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Course, CourseStatus } from "@/types/database";
 import {
@@ -44,7 +39,7 @@ const courseFormSchema = z.object({
   description: z.string().min(10, "La descripción debe tener al menos 10 caracteres"),
   skills: z.string().optional(),
   max_students: z.preprocess(
-    (val) => (val === "" ? undefined : Number(val)),
+    (val) => (val === "" || val == null ? undefined : Number(val)),
     z.number().min(1, "El número de estudiantes debe ser mayor a 0").optional()
   ),
   start_date: z.string().optional(),
@@ -71,7 +66,9 @@ const ProfessorCourses = () => {
   const { toast } = useToast();
   const [courses, setCourses] = useState<CourseWithEnrollments[]>([]);
   const [loading, setLoading] = useState(true);
-  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  // "Crear curso" en Explorar enlaza aquí con ?crear=1
+  const [searchParams] = useSearchParams();
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(searchParams.has("crear"));
   const [isManageDialogOpen, setIsManageDialogOpen] = useState(false);
   const [currentCourseId, setCurrentCourseId] = useState<string | null>(null);
   const [enrollments, setEnrollments] = useState<any[]>([]);
@@ -260,98 +257,77 @@ const ProfessorCourses = () => {
   if (loading) {
     return (
       <DashboardLayout role="professor">
-        <div className="flex items-center justify-center min-h-[400px]">
-          <div className="text-center">
-            <Loader2 className="h-12 w-12 animate-spin text-primary mx-auto mb-4" />
-            <p className="text-muted-foreground">Cargando cursos...</p>
-          </div>
-        </div>
+        <LoadingState label="Cargando cursos..." />
       </DashboardLayout>
     );
   }
 
   return (
     <DashboardLayout role="professor">
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold">Mis Cursos</h1>
-            <p className="text-muted-foreground mt-2">
-              Gestiona tus cursos y estudiantes
-            </p>
-          </div>
-          <Button size="lg" onClick={() => setIsCreateDialogOpen(true)}>
-            <Plus className="h-5 w-5 mr-2" />
-            Crear Curso
-          </Button>
-        </div>
+      <div className="space-y-8">
+        <PageHeader
+          title="Mis cursos"
+          description="Gestiona tus cursos y estudiantes"
+          action={
+            <Button size="lg" onClick={() => setIsCreateDialogOpen(true)}>
+              <Plus aria-hidden="true" />
+              Crear curso
+            </Button>
+          }
+        />
 
         {courses.length > 0 ? (
-          <div className="grid md:grid-cols-2 gap-6">
+          <div className="escalonado grid gap-5 lg:grid-cols-2">
             {courses.map((course) => (
-              <Card key={course.id} className="hover:shadow-lg transition-shadow">
-                <CardHeader>
-                  <div className="flex items-start justify-between">
-                    <div className="space-y-1">
-                      <CardTitle className="text-xl">{course.title}</CardTitle>
-                      <CardDescription>{course.description}</CardDescription>
-                    </div>
-                    <Badge variant={course.status === "ACTIVE" ? "default" : "secondary"}>
-                      {course.status === "ACTIVE" ? "Activo" : "Pendiente"}
-                    </Badge>
+              <article key={course.id} className="levanta flex flex-col rounded-lg border bg-card p-6">
+                <div className="flex items-start justify-between gap-4">
+                  <h2 className="font-display text-2xl font-semibold leading-tight">{course.title}</h2>
+                  <Badge variant={course.status === "ACTIVE" ? "success" : "secondary"}>
+                    {course.status === "ACTIVE" ? "Activo" : "Pendiente"}
+                  </Badge>
+                </div>
+                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{course.description}</p>
+                <div className="mt-auto flex flex-wrap items-center justify-between gap-4 pt-6">
+                  <div className="flex gap-5 whitespace-nowrap text-sm">
+                    <span className="flex items-center gap-2">
+                      <Users className="h-4 w-4 text-primary" aria-hidden="true" />
+                      {course.enrollmentCount || 0} estudiantes
+                    </span>
+                    <span className="flex items-center gap-2">
+                      <Clock className="h-4 w-4 text-primary" aria-hidden="true" />
+                      {new Date(course.created_at || '').toLocaleDateString('es-ES', {
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric'
+                      })}
+                    </span>
                   </div>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="flex items-center gap-6 text-sm text-muted-foreground">
-                    <div className="flex items-center gap-2">
-                      <Users className="h-4 w-4" />
-                      <span>{course.enrollmentCount || 0} estudiantes</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Clock className="h-4 w-4" />
-                      <span>
-                        {new Date(course.created_at || '').toLocaleDateString('es-ES', {
-                          day: 'numeric',
-                          month: 'short',
-                          year: 'numeric'
-                        })}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="flex gap-2">
-                    <Button 
-                      variant="outline" 
-                      className="flex-1"
-                      onClick={() => handleManageCourse(course.id)}
-                    >
-                      Gestionar Estudiantes
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
+                  <Button variant="outline" onClick={() => handleManageCourse(course.id)}>
+                    Gestionar estudiantes
+                  </Button>
+                </div>
+              </article>
             ))}
           </div>
         ) : (
-          <Card className="p-12 text-center">
-            <BookOpen className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-            <h3 className="text-lg font-semibold mb-2">
-              No tienes cursos creados
-            </h3>
-            <p className="text-muted-foreground mb-4">
-              Crea tu primer curso para comenzar
-            </p>
-            <Button onClick={() => setIsCreateDialogOpen(true)}>
-              <Plus className="h-5 w-5 mr-2" />
-              Crear Curso
-            </Button>
-          </Card>
+          <EmptyState
+            icon={BookOpen}
+            title="No tienes cursos creados"
+            message="Crea tu primer curso para comenzar"
+            action={
+              <Button onClick={() => setIsCreateDialogOpen(true)}>
+                <Plus aria-hidden="true" />
+                Crear curso
+              </Button>
+            }
+          />
         )}
 
         {/* Manage Enrollments Dialog */}
         <Dialog open={isManageDialogOpen} onOpenChange={setIsManageDialogOpen}>
           <DialogContent className="max-w-3xl">
             <DialogHeader>
-              <DialogTitle>Gestionar Estudiantes</DialogTitle>
+              <DialogTitle>Gestionar estudiantes</DialogTitle>
               <DialogDescription>
                 Lista de estudiantes inscritos en este curso
               </DialogDescription>
@@ -367,41 +343,41 @@ const ProfessorCourses = () => {
               </div>
             ) : (
               <div className="space-y-4">
-                <div className="border rounded-lg overflow-hidden">
-                  <table className="min-w-full divide-y divide-gray-200">
-                    <thead className="bg-gray-50">
+                <div className="overflow-x-auto rounded-lg border">
+                  <table className="min-w-full divide-y">
+                    <thead className="bg-muted">
                       <tr>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground">
                           Estudiante
                         </th>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground">
                           Email
                         </th>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground">
                           Estado
                         </th>
-                        <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        <th className="px-4 py-3 text-right text-xs font-semibold text-muted-foreground">
                           Acciones
                         </th>
                       </tr>
                     </thead>
-                    <tbody className="bg-white divide-y divide-gray-200">
+                    <tbody className="escalonado divide-y">
                       {enrollments.map((enrollment) => (
                         <tr key={enrollment.id}>
-                          <td className="px-6 py-4 whitespace-nowrap">
-                            <div className="text-sm font-medium text-gray-900">
+                          <td className="px-4 py-4 whitespace-nowrap">
+                            <div className="text-sm font-semibold">
                               {enrollment.profiles ? `${enrollment.profiles.first_name} ${enrollment.profiles.last_name}` : 'N/A'}
                             </div>
                           </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                          <td className="px-4 py-4 whitespace-nowrap text-sm text-muted-foreground">
                             {enrollment.profiles?.email || 'N/A'}
                           </td>
-                          <td className="px-6 py-4 whitespace-nowrap">
-                            <Badge variant={enrollment.status === 'APPROVED' ? 'default' : 'secondary'}>
+                          <td className="px-4 py-4 whitespace-nowrap">
+                            <Badge variant={enrollment.status === 'APPROVED' ? 'success' : 'secondary'}>
                               {enrollment.status === 'APPROVED' ? 'Aprobado' : 'Pendiente'}
                             </Badge>
                           </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                          <td className="px-4 py-4 whitespace-nowrap text-right text-sm font-medium">
                             <Button 
                               size="sm" 
                               onClick={() => handleGenerateCertificate(enrollment.id, enrollment.profiles?.id)}
@@ -409,11 +385,11 @@ const ProfessorCourses = () => {
                             >
                               {isGeneratingCertificate === enrollment.id ? (
                                 <>
-                                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                  <Loader2 className="animate-spin" />
                                   Generando...
                                 </>
                               ) : (
-                                'Generar Certificado'
+                                'Generar certificado'
                               )}
                             </Button>
                           </td>
@@ -431,7 +407,7 @@ const ProfessorCourses = () => {
         <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
           <DialogContent className="sm:max-w-[600px]">
             <DialogHeader>
-              <DialogTitle>Crear Nuevo Curso</DialogTitle>
+              <DialogTitle>Crear nuevo curso</DialogTitle>
               <DialogDescription>
                 Completa la información del curso. Los campos con * son obligatorios.
               </DialogDescription>
@@ -534,7 +510,7 @@ const ProfessorCourses = () => {
                         <FormItem>
                           <FormLabel>Estado</FormLabel>
                           <select
-                            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                            className="flex h-11 w-full rounded-md border border-input bg-card transition-colors hover:border-primary/60 px-3 py-2 text-base md:text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                             {...field}
                           >
                             <option value="PENDING">Pendiente</option>
@@ -567,7 +543,7 @@ const ProfessorCourses = () => {
                   />
                 </div>
 
-                <DialogFooter>
+                <DialogFooter className="gap-2 sm:gap-0">
                   <Button 
                     type="button" 
                     variant="outline" 
@@ -579,10 +555,10 @@ const ProfessorCourses = () => {
                   <Button type="submit" disabled={isSubmitting}>
                     {isSubmitting ? (
                       <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        <Loader2 className="animate-spin" />
                         Creando...
                       </>
-                    ) : 'Crear Curso'}
+                    ) : 'Crear curso'}
                   </Button>
                 </DialogFooter>
               </form>

@@ -3,16 +3,9 @@ import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { GraduationCap, Mail, Lock, AlertCircle, User } from "lucide-react";
+import { Mail, Lock, AlertCircle, User } from "lucide-react";
+import AuthShell from "@/components/AuthShell";
 import { supabase } from "@/backend/supabase-client";
 
 const Register = () => {
@@ -51,166 +44,51 @@ const Register = () => {
     }
   };
 
+  const fields = [
+    { id: "fullName", label: "Nombre completo", type: "text", icon: User, placeholder: "Juan Pérez", autoComplete: "name", value: fullName, set: setFullName },
+    { id: "email", label: "Correo electrónico", type: "email", icon: Mail, placeholder: "ejemplo@universidad.edu", autoComplete: "email", value: email, set: setEmail },
+    { id: "password", label: "Contraseña", type: "password", icon: Lock, placeholder: "••••••••", autoComplete: "new-password", value: password, set: setPassword },
+    { id: "confirmPassword", label: "Confirmar contraseña", type: "password", icon: Lock, placeholder: "••••••••", autoComplete: "new-password", value: confirmPassword, set: setConfirmPassword },
+  ];
+
   return (
-    <div 
-      className="min-h-screen flex items-center justify-center p-4"
-      style={{
-        background: 'linear-gradient(to bottom right, rgb(245, 248, 252), rgb(255, 255, 250))'
-      }}
-    >
-      <div className="w-full max-w-md">
-        {/* Logo */}
-        <div className="flex justify-center mb-8">
-          <div className="p-4 rounded-2xl shadow-lg" style={{ backgroundColor: 'rgb(255, 255, 255)' }}>
-            <GraduationCap className="h-12 w-12" style={{ color: 'rgb(66, 133, 244)' }} />
-          </div>
-        </div>
-
-        <Card className="shadow-xl" style={{ backgroundColor: 'rgb(255, 255, 255)' }}>
-          <CardHeader className="space-y-1">
-            <CardTitle className="text-2xl font-bold text-center" style={{ color: 'rgb(51, 51, 51)' }}>
-              Crear Cuenta
-            </CardTitle>
-            <CardDescription className="text-center" style={{ color: 'rgb(102, 102, 102)' }}>
-              Regístrate para comenzar a obtener certificados
-            </CardDescription>
-          </CardHeader>
-
-          <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="fullName" style={{ color: 'rgb(51, 51, 51)', fontWeight: 'bold' }}>
-                  Nombre Completo
-                </Label>
-                <div className="relative">
-                  <User className="absolute left-3 top-3 h-4 w-4" style={{ color: 'rgb(153, 153, 153)' }} />
-                  <Input
-                    id="fullName"
-                    type="text"
-                    placeholder="Juan Pérez"
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    className="pl-10"
-                    style={{
-                      borderColor: 'rgb(221, 221, 221)',
-                      backgroundColor: 'rgb(255, 255, 255)'
-                    }}
-                    required
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="email" style={{ color: 'rgb(51, 51, 51)', fontWeight: 'bold' }}>
-                  Correo Electrónico
-                </Label>
-                <div className="relative">
-                  <Mail className="absolute left-3 top-3 h-4 w-4" style={{ color: 'rgb(153, 153, 153)' }} />
-                  <Input
-                    id="email"
-                    type="email"
-                    placeholder="ejemplo@universidad.edu"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="pl-10"
-                    style={{
-                      borderColor: 'rgb(221, 221, 221)',
-                      backgroundColor: 'rgb(255, 255, 255)'
-                    }}
-                    required
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="password" style={{ color: 'rgb(51, 51, 51)', fontWeight: 'bold' }}>
-                  Contraseña
-                </Label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-3 h-4 w-4" style={{ color: 'rgb(153, 153, 153)' }} />
-                  <Input
-                    id="password"
-                    type="password"
-                    placeholder="••••••••"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="pl-10"
-                    style={{
-                      borderColor: 'rgb(221, 221, 221)',
-                      backgroundColor: 'rgb(255, 255, 255)'
-                    }}
-                    required
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="confirmPassword" style={{ color: 'rgb(51, 51, 51)', fontWeight: 'bold' }}>
-                  Confirmar Contraseña
-                </Label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-3 h-4 w-4" style={{ color: 'rgb(153, 153, 153)' }} />
-                  <Input
-                    id="confirmPassword"
-                    type="password"
-                    placeholder="••••••••"
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    className="pl-10"
-                    style={{
-                      borderColor: 'rgb(221, 221, 221)',
-                      backgroundColor: 'rgb(255, 255, 255)'
-                    }}
-                    required
-                  />
-                </div>
-              </div>
-
-              {error && (
-                <Alert variant="destructive">
-                  <AlertCircle className="h-4 w-4" />
-                  <AlertDescription>{error}</AlertDescription>
-                </Alert>
-              )}
-
-              {success && (
-                <Alert className="border-green-500 bg-green-50">
-                  <AlertDescription className="text-green-700">
-                    ¡Registro exitoso! Redirigiendo al login...
-                  </AlertDescription>
-                </Alert>
-              )}
-
-              <Button 
-                type="submit" 
-                className="w-full" 
-                size="lg"
-                style={{
-                  backgroundColor: 'rgb(66, 133, 244)',
-                  color: 'rgb(255, 255, 255)',
-                  border: 'none'
-                }}
-              >
-                Registrarse
-              </Button>
-            </form>
-          </CardContent>
-
-          <CardFooter className="flex flex-col space-y-2">
-            <div className="text-sm text-center" style={{ color: 'rgb(51, 51, 51)' }}>
-              ¿Ya tienes cuenta?{" "}
-              <Link
-                to="/login"
-                className="hover:underline font-medium"
-                style={{ color: 'rgb(66, 133, 244)' }}
-              >
-                Inicia sesión
-              </Link>
+    <AuthShell title="Crear cuenta" description="Regístrate para comenzar a obtener certificados">
+      <form onSubmit={handleSubmit} className="space-y-5">
+        {fields.map(({ id, label, icon: Icon, set, ...field }) => (
+          <div key={id} className="space-y-2">
+            <Label htmlFor={id}>{label}</Label>
+            <div className="relative">
+              <Icon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+              <Input id={id} {...field} onChange={(e) => set(e.target.value)} className="h-12 pl-10" required />
             </div>
-          </CardFooter>
-        </Card>
-      </div>
-    </div>
+          </div>
+        ))}
+
+        {error && (
+          <Alert variant="destructive" className="sube">
+            <AlertCircle className="h-4 w-4" aria-hidden="true" />
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
+
+        {success && (
+          <Alert className="sube border-success/40 bg-success/10 text-success">
+            <AlertDescription>¡Registro exitoso! Redirigiendo al login...</AlertDescription>
+          </Alert>
+        )}
+
+        <Button type="submit" className="w-full" size="lg">
+          Registrarse
+        </Button>
+      </form>
+
+      <p className="mt-8 text-center text-sm">
+        ¿Ya tienes cuenta?{" "}
+        <Link to="/login" className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4">
+          Inicia sesión
+        </Link>
+      </p>
+    </AuthShell>
   );
 };
 

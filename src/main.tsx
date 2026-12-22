@@ -1,5 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import '@fontsource-variable/bodoni-moda/opsz.css'
+import '@fontsource-variable/libre-franklin'
 import './index.css'
 import App from './App.tsx'
 

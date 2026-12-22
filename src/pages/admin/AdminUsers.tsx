@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 import DashboardLayout from "@/components/DashboardLayout";
-import { Card, CardContent } from "@/components/ui/card";
+import SearchField from "@/components/SearchField";
+import { EmptyState, ErrorState, LoadingState, PageHeader } from "@/components/PageParts";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Search, User, UserCheck, Mail, Loader2 } from "lucide-react";
+import { User, UserCheck } from "lucide-react";
 import { supabase } from "@/backend/supabase-client";
 import type { Profile, Course, Enrollment, Certificate } from "@/types/database";
+
+const ROLE_LABEL = { STUDENT: "Estudiante", PROFESSOR: "Profesor", ADMIN: "Administrador" };
 
 type ProfileWithRelations = Profile & {
   taught_courses?: Pick<Course, "id">[];
@@ -36,7 +38,26 @@ const AdminUsers = () => {
 
         if (error) throw error;
 
-        setUsers((data ?? []) as ProfileWithRelations[]);
+        const [courses, enrollments, certificates] = await Promise.all([
+          supabase.from("courses").select("id, professor_id"),
+          supabase.from("enrollments").select("id, student_id"),
+          supabase.from("certificates").select("id, student_id, course_id"),
+        ]);
+
+        setUsers(
+          ((data ?? []) as Profile[]).map((user) => {
+            const taught = courses.data?.filter((course) => course.professor_id === user.id) ?? [];
+            return {
+              ...user,
+              taught_courses: taught,
+              student_enrollments: enrollments.data?.filter((row) => row.student_id === user.id),
+              student_certificates: certificates.data?.filter((row) => row.student_id === user.id),
+              issued_certificates: certificates.data?.filter((row) =>
+                taught.some((course) => course.id === row.course_id)
+              ),
+            };
+          })
+        );
       } catch (err) {
         console.error("Error fetching users", err);
         setError("No se pudieron cargar los usuarios");
@@ -88,119 +109,83 @@ const AdminUsers = () => {
   };
 
   const renderUsers = () => {
-    if (loading) {
-      return (
-        <Card className="p-12 text-center">
-          <Loader2 className="h-10 w-10 mx-auto mb-4 animate-spin text-primary" />
-          <p className="text-muted-foreground">Cargando usuarios...</p>
-        </Card>
-      );
-    }
+    if (loading) return <LoadingState label="Cargando usuarios..." />;
 
-    if (error) {
-      return (
-        <Card className="p-12 text-center border-red-200 bg-red-50">
-          <p className="text-red-600">{error}</p>
-        </Card>
-      );
-    }
+    if (error) return <ErrorState message={error} />;
 
     if (filteredUsers.length === 0) {
       return (
-        <Card className="p-12 text-center">
-          <User className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
-          <h3 className="text-lg font-semibold mb-2">No se encontraron usuarios</h3>
-          <p className="text-muted-foreground">
-            Ajusta tu búsqueda o verifica que existan perfiles registrados.
-          </p>
-        </Card>
+        <EmptyState
+          icon={User}
+          title="No se encontraron usuarios"
+          message="Ajusta tu búsqueda o verifica que existan perfiles registrados."
+        />
       );
     }
 
-    return filteredUsers.map((user) => {
-      const fullName = `${user.first_name ?? ""} ${user.last_name ?? ""}`.trim() || "Sin nombre";
-      const email = user.email ?? "Sin correo";
-      const isProfessor = user.role === "PROFESSOR";
-      const coursesCount = isProfessor
-        ? user.taught_courses?.length ?? 0
-        : user.student_enrollments?.length ?? 0;
-      const certificatesCount = isProfessor
-        ? user.issued_certificates?.length ?? 0
-        : user.student_certificates?.length ?? 0;
+    return (
+      <ul className="escalonado divide-y rounded-lg border bg-card">
+        {filteredUsers.map((user) => {
+          const fullName = `${user.first_name ?? ""} ${user.last_name ?? ""}`.trim() || "Sin nombre";
+          const email = user.email ?? "Sin correo";
+          const isProfessor = user.role === "PROFESSOR";
+          const coursesCount = isProfessor
+            ? user.taught_courses?.length ?? 0
+            : user.student_enrollments?.length ?? 0;
+          const certificatesCount = isProfessor
+            ? user.issued_certificates?.length ?? 0
+            : user.student_certificates?.length ?? 0;
 
-      return (
-        <Card key={user.id} className="hover:shadow-md transition-shadow">
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between gap-4">
-              <div className="flex items-center gap-4 flex-1">
+          return (
+            <li key={user.id} className="flex flex-col gap-4 px-6 py-5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex min-w-0 items-center gap-4">
                 <Avatar className="h-12 w-12">
                   <AvatarFallback>
-                    <User className="h-6 w-6" />
+                    {`${user.first_name?.[0] ?? ""}${user.last_name?.[0] ?? ""}`.toUpperCase() || (
+                      <User className="h-5 w-5" aria-hidden="true" />
+                    )}
                   </AvatarFallback>
                 </Avatar>
-
-                <div className="space-y-1 flex-1">
-                  <div className="flex items-center gap-2">
-                    <h3 className="font-semibold text-lg">{fullName}</h3>
-                    <Badge variant={isProfessor ? "default" : "secondary"}>
-                      {user.role}
-                    </Badge>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <h2 className="text-lg font-semibold">{fullName}</h2>
+                    <Badge variant={isProfessor ? "default" : "secondary"}>{ROLE_LABEL[user.role] ?? user.role}</Badge>
                   </div>
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <Mail className="h-3 w-3" />
-                    <span>{email}</span>
-                  </div>
-                  <div className="flex gap-4 text-sm text-muted-foreground">
-                    <span>{coursesCount} cursos</span>
-                    <span>•</span>
-                    <span>{certificatesCount} certificados</span>
-                  </div>
+                  <p className="truncate text-sm text-muted-foreground">{email}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {coursesCount} cursos, {certificatesCount} certificados
+                  </p>
                 </div>
               </div>
 
-              <div className="flex gap-2">
-                {!isProfessor && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={promotingId === user.id}
-                    onClick={() => handlePromote(user.id)}
-                  >
-                    <UserCheck className="h-4 w-4 mr-2" />
-                    {promotingId === user.id ? "Promoviendo..." : "Promover a Profesor"}
-                  </Button>
-                )}
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      );
-    });
+              {!isProfessor && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={promotingId === user.id}
+                  onClick={() => handlePromote(user.id)}
+                >
+                  <UserCheck aria-hidden="true" />
+                  {promotingId === user.id ? "Promoviendo..." : "Promover a profesor"}
+                </Button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    );
   };
 
   return (
     <DashboardLayout role="admin">
-      <div className="space-y-6">
-        <div>
-          <h1 className="text-3xl font-bold">Gestión de Usuarios</h1>
-          <p className="text-muted-foreground mt-2">
-            Administra estudiantes y asigna roles de profesor
-          </p>
-        </div>
-
-        {/* Search Bar */}
-        <div className="relative">
-          <Search className="absolute left-3 top-3 h-5 w-5 text-muted-foreground" />
-          <Input
-            placeholder="Buscar usuarios por nombre o email..."
-            className="pl-10 h-12"
-            value={searchTerm}
-            onChange={(event) => setSearchTerm(event.target.value)}
-          />
-        </div>
-
-        {/* Users List */}
-        <div className="space-y-4">{renderUsers()}</div>
+      <div className="space-y-8">
+        <PageHeader title="Gestión de usuarios" description="Administra estudiantes y asigna roles de profesor" />
+        <SearchField
+          placeholder="Buscar usuarios por nombre o email..."
+          value={searchTerm}
+          onChange={(event) => setSearchTerm(event.target.value)}
+        />
+        {renderUsers()}
       </div>
     </DashboardLayout>
   );

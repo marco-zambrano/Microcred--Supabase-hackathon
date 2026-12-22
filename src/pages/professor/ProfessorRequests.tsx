@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
 import DashboardLayout from "@/components/DashboardLayout";
-import { Card, CardContent } from "@/components/ui/card";
+import { EmptyState, ErrorState, LoadingState, PageHeader } from "@/components/PageParts";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Check, X, User, Mail, Calendar } from "lucide-react";
+import { Check, X, UserCheck } from "lucide-react";
 import { supabase } from "@/backend/supabase-client";
 import { useAuth } from "@/contexts/AuthContext";
 import type { Enrollment, Course, Profile } from "@/types/database";
@@ -91,39 +90,22 @@ const ProfessorRequests = () => {
   };
 
   const renderContent = () => {
-    if (loading) {
-      return (
-        <Card className="p-12 text-center">
-          <User className="h-16 w-16 text-muted-foreground mx-auto mb-4 animate-pulse" />
-          <h3 className="text-lg font-semibold mb-2">Cargando solicitudes...</h3>
-          <p className="text-muted-foreground">Esto puede tardar unos segundos.</p>
-        </Card>
-      );
-    }
+    if (loading) return <LoadingState label="Cargando solicitudes..." />;
 
-    if (error) {
-      return (
-        <Card className="p-12 text-center border-red-200 bg-red-50">
-          <h3 className="text-lg font-semibold mb-2 text-red-700">Ocurrió un error</h3>
-          <p className="text-red-600">{error}</p>
-        </Card>
-      );
-    }
+    if (error) return <ErrorState title="Ocurrió un error" message={error} />;
 
     if (requests.length === 0) {
       return (
-        <Card className="p-12 text-center">
-          <User className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
-          <h3 className="text-lg font-semibold mb-2">No hay solicitudes pendientes</h3>
-          <p className="text-muted-foreground">
-            Las nuevas solicitudes de inscripción aparecerán aquí
-          </p>
-        </Card>
+        <EmptyState
+          icon={UserCheck}
+          title="No hay solicitudes pendientes"
+          message="Las nuevas solicitudes de inscripción aparecerán aquí"
+        />
       );
     }
 
     return (
-      <div className="space-y-4">
+      <ul className="escalonado divide-y rounded-lg border bg-card">
         {requests.map((request) => {
           const studentName = request.student
             ? `${request.student.first_name} ${request.student.last_name}`
@@ -139,76 +121,57 @@ const ProfessorRequests = () => {
             : "--";
 
           return (
-            <Card key={request.id} className="hover:shadow-md transition-shadow">
-              <CardContent className="p-6">
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex items-start gap-4 flex-1">
-                    <Avatar className="h-12 w-12">
-                      <AvatarFallback>
-                        <User className="h-6 w-6" />
-                      </AvatarFallback>
-                    </Avatar>
-
-                    <div className="space-y-3 flex-1">
-                      <div>
-                        <h3 className="font-semibold text-lg">{studentName}</h3>
-                        <div className="flex items-center gap-2 text-sm text-muted-foreground mt-1">
-                          <Mail className="h-3 w-3" />
-                          <span>{studentEmail}</span>
-                        </div>
-                      </div>
-
-                      <div className="space-y-2">
-                        <div className="flex items-center gap-2">
-                          <Badge variant="outline">{courseTitle}</Badge>
-                        </div>
-                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                          <Calendar className="h-3 w-3" />
-                          <span>Solicitado: {requestedAt}</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex gap-2">
-                    <Button
-                      size="sm"
-                      variant="default"
-                      disabled={processingId === request.id}
-                      onClick={() => handleDecision(request.id, "APPROVED")}
-                    >
-                      <Check className="h-4 w-4 mr-1" />
-                      {processingId === request.id ? "Aprobando..." : "Aprobar"}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={processingId === request.id}
-                      onClick={() => handleDecision(request.id, "REJECTED")}
-                    >
-                      <X className="h-4 w-4 mr-1" />
-                      {processingId === request.id ? "Procesando..." : "Rechazar"}
-                    </Button>
-                  </div>
+            <li key={request.id} className="grid gap-5 p-6 lg:grid-cols-[1fr_1fr_auto] lg:items-center">
+              <div className="flex min-w-0 items-center gap-4">
+                <Avatar className="h-12 w-12">
+                  <AvatarFallback>
+                    {`${request.student?.first_name?.[0] ?? ""}${request.student?.last_name?.[0] ?? ""}`.toUpperCase() || "E"}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="min-w-0">
+                  <h2 className="font-semibold">{studentName}</h2>
+                  <p className="truncate text-sm text-muted-foreground">{studentEmail}</p>
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+
+              <div>
+                <p className="font-display text-xl font-semibold leading-tight">{courseTitle}</p>
+                <p className="mt-0.5 text-sm text-muted-foreground">Solicitado: {requestedAt}</p>
+              </div>
+
+              <div className="flex gap-2">
+                <Button
+                  className="flex-1"
+                  disabled={processingId === request.id}
+                  onClick={() => handleDecision(request.id, "APPROVED")}
+                >
+                  <Check aria-hidden="true" />
+                  {processingId === request.id ? "Aprobando..." : "Aprobar"}
+                </Button>
+                <Button
+                  className="flex-1"
+                  variant="outline"
+                  disabled={processingId === request.id}
+                  onClick={() => handleDecision(request.id, "REJECTED")}
+                >
+                  <X aria-hidden="true" />
+                  {processingId === request.id ? "Procesando..." : "Rechazar"}
+                </Button>
+              </div>
+            </li>
           );
         })}
-      </div>
+      </ul>
     );
   };
 
   return (
     <DashboardLayout role="professor">
-      <div className="space-y-6">
-        <div>
-          <h1 className="text-3xl font-bold">Solicitudes de Inscripción</h1>
-          <p className="text-muted-foreground mt-2">
-            Revisa y aprueba solicitudes de estudiantes a tus cursos
-          </p>
-        </div>
-
+      <div className="space-y-8">
+        <PageHeader
+          title="Solicitudes de inscripción"
+          description="Revisa y aprueba solicitudes de estudiantes a tus cursos"
+        />
         {renderContent()}
       </div>
     </DashboardLayout>

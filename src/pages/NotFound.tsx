@@ -1,5 +1,7 @@
 import { useLocation } from "react-router-dom";
 import { useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { Rosette } from "@/components/Guilloche";
 
 const NotFound = () => {
   const location = useLocation();
@@ -9,15 +11,17 @@ const NotFound = () => {
   }, [location.pathname]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-100">
-      <div className="text-center">
-        <h1 className="mb-4 text-4xl font-bold">404</h1>
-        <p className="mb-4 text-xl text-gray-600">Oops! Page not found</p>
-        <a href="/" className="text-blue-500 underline hover:text-blue-700">
-          Return to Home
-        </a>
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden px-5">
+      <Rosette className="absolute h-[42rem] max-w-none text-primary/20" />
+      <div className="sube relative text-center">
+        <h1 className="font-display text-8xl font-semibold text-primary">404</h1>
+        <p className="mt-2 text-xl">Esta página no existe</p>
+        <p className="mt-1 text-muted-foreground">Revisa la dirección o vuelve al inicio.</p>
+        <Button asChild size="lg" className="mt-8">
+          <a href="/">Volver al inicio</a>
+        </Button>
       </div>
-    </div>
+    </main>
   );
 };
 

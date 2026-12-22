@@ -1,4 +1,5 @@
 import { Navigate } from "react-router-dom";
+import { LoadingState } from "@/components/PageParts";
 import { useAuth } from "@/contexts/AuthContext";
 
 interface ProtectedRouteProps {
@@ -15,11 +16,8 @@ export const ProtectedRoute = ({
   // Show loader if still loading (includes session and profile fetch)
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Cargando...</p>
-        </div>
+      <div className="flex min-h-screen items-center justify-center">
+        <LoadingState label="Cargando..." />
       </div>
     );
   }

@@ -1,9 +1,8 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/backend/supabase-client";
 import DashboardLayout from "@/components/DashboardLayout";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Loader2, Search } from "lucide-react";
+import SearchField from "@/components/SearchField";
+import { LoadingState, PageHeader } from "@/components/PageParts";
 import {
   Table,
   TableBody,
@@ -93,7 +92,7 @@ const AdminCertificates = () => {
           student_name: student.first_name || "N/A",
           student_last_name: student.last_name || "N/A",
           course_title: course.title || "Curso no disponible",
-          issue_date: cert.issue_date ? new Date(cert.issue_date).toLocaleDateString() : "N/A",
+          issue_date: cert.issued_date ?? cert.created_at ?? null,
           status: cert.status || "pending",
           readable_code: verificationCode
         } as Certificate;
@@ -115,63 +114,54 @@ const AdminCertificates = () => {
   );
 
 
+  const issueDate = (value: Certificate["issue_date"]) => {
+    if (!value) return 'N/A';
+    // Una fecha sin hora se interpreta en UTC y aquí se vería un día antes
+    const parsed = new Date(/^\d{4}-\d{2}-\d{2}$/.test(String(value)) ? `${value}T00:00:00` : value);
+    return Number.isNaN(parsed.getTime()) ? 'N/A' : parsed.toLocaleDateString('es-ES');
+  };
+
   return (
     <DashboardLayout role="admin">
-      <div className="space-y-6">
-        <div>
-          <h1 className="text-3xl font-bold">Verificación de Certificados</h1>
-          <p className="text-muted-foreground mt-2">
-            Gestiona y verifica los certificados emitidos
-          </p>
-        </div>
-
-        {/* Search Bar */}
-        <div className="relative max-w-2xl">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Buscar por nombre, apellido, curso o código de verificación..."
-            className="pl-10 h-10"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
-        </div>
+      <div className="space-y-8">
+        <PageHeader
+          title="Verificación de certificados"
+          description="Gestiona y verifica los certificados emitidos"
+        />
+        <SearchField
+          placeholder="Buscar por nombre, curso o código..."
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+        />
 
         {loading ? (
-          <div className="flex items-center justify-center h-64">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
-          </div>
+          <LoadingState label="Cargando certificados..." />
         ) : (
-          <div className="rounded-md border">
+          <div className="overflow-hidden rounded-lg border bg-card">
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>Estudiante</TableHead>
                   <TableHead>Curso</TableHead>
-                  <TableHead>Código de Verificación</TableHead>
-                  <TableHead>Fecha de Emisión</TableHead>
+                  <TableHead>Código de verificación</TableHead>
+                  <TableHead>Fecha de emisión</TableHead>
                 </TableRow>
               </TableHeader>
-              <TableBody>
+              <TableBody className="escalonado">
                 {filteredCertificates.length > 0 ? (
                   filteredCertificates.map((cert) => (
                     <TableRow key={cert.id}>
-                      <TableCell className="font-medium">
+                      <TableCell className="font-semibold">
                         {`${cert.student_name} ${cert.student_last_name}`}
                       </TableCell>
                       <TableCell>{cert.course_title}</TableCell>
-                      <TableCell className="font-mono text-sm">
-                        {cert.readable_code}
-                      </TableCell>
-                      <TableCell>{
-                        cert.issue_date 
-                          ? new Date(cert.issue_date + 'T00:00:00').toLocaleDateString('es-ES')
-                          : 'N/A'
-                      }</TableCell>
+                      <TableCell className="whitespace-nowrap font-mono font-semibold text-seal">{cert.readable_code}</TableCell>
+                      <TableCell>{issueDate(cert.issue_date)}</TableCell>
                     </TableRow>
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={5} className="h-24 text-center">
+                    <TableCell colSpan={4} className="h-32 text-center text-muted-foreground">
                       No se encontraron certificados
                     </TableCell>
                   </TableRow>
