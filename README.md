@@ -6,11 +6,37 @@ Proyecto desarrollado en un hackathon con **React 19, TypeScript, Vite, Tailwind
 
 ## Vista previa
 
-![Landing](docs/landing.png)
+![Portada de MicroCred](docs/rediseno/escritorio-landing.png)
 
 | Verificación pública de certificados | Inicio de sesión |
 | --- | --- |
-| ![Verificación](docs/verificacion.png) | ![Login](docs/login.png) |
+| ![Certificado válido en la página de verificación](docs/rediseno/escritorio-verificar-valido.png) | ![Inicio de sesión](docs/rediseno/escritorio-login.png) |
+
+**Estudiante**
+
+| Explorar cursos | Mis certificados |
+| --- | --- |
+| ![Explorar cursos](docs/rediseno/escritorio-estudiante-explorar.png) | ![Certificados del estudiante](docs/rediseno/escritorio-estudiante-certificados.png) |
+
+**Profesor**
+
+| Mis cursos | Solicitudes de inscripción |
+| --- | --- |
+| ![Cursos del profesor](docs/rediseno/escritorio-profesor-cursos.png) | ![Solicitudes de inscripción](docs/rediseno/escritorio-profesor-solicitudes.png) |
+
+**Administrador**
+
+| Panel con métricas | Gestión de cursos |
+| --- | --- |
+| ![Panel del administrador](docs/rediseno/escritorio-admin-panel.png) | ![Gestión de cursos](docs/rediseno/escritorio-admin-cursos.png) |
+
+**Móvil**
+
+| Inicio de sesión | Menú | Solicitudes |
+| --- | --- | --- |
+| ![Inicio de sesión en móvil](docs/rediseno/movil-login.png) | ![Menú en móvil](docs/rediseno/movil-menu.png) | ![Solicitudes en móvil](docs/rediseno/movil-profesor-solicitudes.png) |
+
+Las capturas usan los datos inventados de la [demo sin Supabase](#ver-la-interfaz-sin-supabase). El resto de pantallas está en [`docs/rediseno/`](docs/rediseno/).
 
 ## Funcionalidades
 
@@ -21,7 +47,7 @@ Proyecto desarrollado en un hackathon con **React 19, TypeScript, Vite, Tailwind
 **Estudiante**
 - Explorar cursos disponibles y solicitar inscripción.
 - Ver sus cursos y su estado (pendiente, aprobado, rechazado, completado).
-- Consultar sus certificados (verificables mediante QR) y completar su perfil, con barra de progreso. Al completarlo se habilita el botón *Generar CV con IA* (la interfaz está lista; la generación aún no está conectada).
+- Consultar sus certificados (verificables mediante QR) y completar su perfil, con barra de progreso. La generación de CV con IA aparece como *próximamente*: aún no está conectada.
 
 **Profesor**
 - Gestionar sus cursos y revisar las solicitudes de inscripción.
@@ -30,7 +56,7 @@ Proyecto desarrollado en un hackathon con **React 19, TypeScript, Vite, Tailwind
 
 **Administrador**
 - Panel con métricas generales.
-- Gestión de usuarios, cursos y certificados (incluida la revocación con motivo).
+- Gestión de usuarios (con promoción a profesor) y consulta de cursos y certificados.
 
 ## Arquitectura
 
@@ -65,6 +91,24 @@ Requisitos: Node.js 18+ y un proyecto de Supabase con las tablas anteriores (tip
    npm run dev
    ```
 
+### Ver la interfaz sin Supabase
+
+[`demo/servidor-demo.mjs`](demo/servidor-demo.mjs) imita la API de Supabase con datos inventados que viven en memoria: al reiniciarlo se pierden los cambios. No hace falta crear el `.env`.
+
+1. En una terminal, inicia el servidor de demostración:
+
+   ```bash
+   node demo/servidor-demo.mjs
+   ```
+
+2. En otra, inicia la aplicación apuntando a él:
+
+   ```bash
+   VITE_SUPABASE_URL=http://localhost:54321 VITE_SUPABASE_ANON_KEY=demo npm run dev
+   ```
+
+3. Entra en `/login` con cualquier contraseña y uno de estos correos: `estudiante@demo.test`, `profesor@demo.test` o `admin@demo.test`. En `/verify`, el código `demo-valido` muestra un certificado válido.
+
 ## Scripts
 
 ```bash
@@ -79,6 +123,8 @@ El despliegue en Vercel está preconfigurado en [`vercel.json`](vercel.json) (SP
 ## Estructura
 
 ```
+demo/              # imitación local de Supabase para ver la interfaz
+docs/rediseno/     # capturas de todas las pantallas
 src/
 ├── backend/       # cliente de Supabase
 ├── components/    # layout, rutas protegidas y UI base
